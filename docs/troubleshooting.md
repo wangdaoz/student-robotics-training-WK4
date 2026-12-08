@@ -139,3 +139,32 @@ ModuleNotFoundError: No module named 'yaml'
                               '''
                                  env -u PYTHONPATH python -m pytest tests/test_joint_inventory.py -v
                               '''
+Milestone 4
+1. Issue #1
+  after inputting the command:
+  '''
+     source .venv/bin/activate
+     cd src
+     python -m pose_control_original_version
+  '''
+  the reported error:
+  '''
+  Traceback (most recent call last):
+    File "<frozen runpy>", line 198, in _run_module_as_main
+    File "<frozen runpy>", line 88, in _run_code
+    File "/home/kevin-lianhu/student-robotics-training-WK4/src/pose_control_original_version.py", line 6, in <module>
+      import yaml
+  ModuleNotFoundError: No module named 'yaml'
+
+  Solution:
+  install this module in virtual environment on the repository:
+  '''
+     source .venv/bin/activate
+     python -m pip install pyyaml
+  '''
+  Verify:
+  '''
+     python -c "import yaml; print(yaml.__version__)"
+  '''
+  Expected Result: the version of the module like: x.x.x (e.g. 6.0.4)
+                

@@ -1,0 +1,8 @@
+poses:
+  neutral: {<arm_right_shoulder_pitch_joint>: 0.0, <arm_right_shoulder_roll_joint>: 0.0, <arm_right_elbow_pitch_joint>: 0.0}
+  pose a: {<arm_right_shoulder_pitch_joint>: 0.5, <arm_right_shoulder_roll_joint>: 0.05, <arm_right_elbow_pitch_joint>: -0.5}
+  pose b: {<arm_right_shoulder_pitch_joint>: 1.0, <arm_right_shoulder_roll_joint>: 0.1, <arm_right_elbow_pitch_joint>: -1.0}
+  pose c: {<arm_right_shoulder_pitch_joint>: 1.5, <arm_right_shoulder_roll_joint>: 0.2, <arm_right_elbow_pitch_joint>: -1.5}
+sequences: [neutral, pose a, pose b, pose c, neutral]
+move_time: 2.0
+hold_time: 1.0

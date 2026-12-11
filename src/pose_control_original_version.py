@@ -13,10 +13,19 @@ POSES_PATH = os.path.join(os.path.dirname(__file__), "..", "config", "poses.yaml
 MODEL_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
                             "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
                             "bhl_scene.xml"))
+FIXED_SCENE_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
+                            "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
+                            "bhl_fixed_base_test.xml"))
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--scene", type=str, default=FIXED_SCENE_PATH,
+                        help="Path to the fixed scene XML file. Default: bhl_fixed_base_test.xml"
+    )
+    parser.add_argument("--poses", type=str, default=POSES_PATH,
+                        help="Path to the poses YAML file. Default: poses.yaml"
+    )
     parser.add_argument("--margin", type=float, default=0.05,
                         help="Safety margin from each joint limit. Targets inside the margin "
                              "if the joint enters the margin during the run it is recorded as a warning "
@@ -74,19 +83,19 @@ def check_target_validity(config, model, args):
             joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, joint_name)
             safe_lo, safe_hi = validate_target(model.joint_id, joint_name, target, margin)
             if safe_lo is None or safe_hi is None:
-                errors.append(f"pose '{pose_name}', joint '{joint_name}': target {target} is outside the joint Limits 
-                (safe range: [{model.jnt_range[joint_id][0]}, {model.jnt_range[joint_id][1]}]) or the target is infinite/NaN")
+                errors.append(f"pose '{pose_name}', joint '{joint_name}': target {target} is outside the joint Limits "
+                f"(safe range: [{model.jnt_range[joint_id][0]}, {model.jnt_range[joint_id][1]}]) or the target is infinite/NaN.")
     return errors
 
 def main(argv=None):
     args = parse_args(argv)
-    with open(POSES_PATH) as f:
+    with open(args.poses) as f:
         config = yaml.safe_load(f)
     pose_errors = check_pose_structure(config)
     if pose_errors:
         print("\n".join(pose_errors), file=sys.stderr)
         sys.exit(1)
-    model = load_model(MODEL_PATH)
+    model = load_model(args.scene)
     joint_actuator_errors = check_joint_actuator_existence(config, model)
     if joint_actuator_errors:
         print("\n".join(joint_actuator_errors), file=sys.stderr)

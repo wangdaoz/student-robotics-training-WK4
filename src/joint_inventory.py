@@ -19,6 +19,10 @@ import xml.etree.ElementTree as ET
 
 MODEL_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
              "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", "bhl_scene.xml"))
+# milstone 4: fixed scene path for the fixed base test
+FIXED_SCENE_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
+                            "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
+                            "bhl_fixed_base_test.xml"))
 
 HUMANOID_LITE_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
              "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", "berkeley_humanoid_lite.xml"))           
@@ -26,6 +30,11 @@ HUMANOID_LITE_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), ".
 OUTPUT_CSVPATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "evidence/logs/", "joint_actuator_inventory.csv"))
 OUTPUT_JSONPATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "evidence/logs/", "joint_actuator_inventory.json"))
 OUTPUT_MD_SUMMARY_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "docs", "joint_actuator_map.md"))
+
+# milestone 4: output paths for the fixed scene
+OUTPUT_FIXED_SCENE_CSVPATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "evidence/logs/", "joint_actuator_inventory_fixed_scene.csv"))
+OUTPUT_FIXED_SCENE_JSONPATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "evidence/logs/", "joint_actuator_inventory_fixed_scene.json"))
+OUTPUT_FIXED_SCENE_MD_SUMMARY_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "docs", "joint_actuator_map_fixed_scene.md"))
 
 JOINT_TRANSMISSION_TYPES = {int(mujoco.mjtTrn.mjTRN_JOINT), int(mujoco.mjtTrn.mjTRN_JOINTINPARENT)}
 
@@ -100,7 +109,7 @@ def format_slice(values):
     return ", ".join(f"{v: .3f}" for v in values)
 
 def joint_csvtable(model, joint_to_actuators):
-    with open(OUTPUT_CSVPATH, "w", newline="") as file:
+    with open(OUTPUT_FIXED_SCENE_CSVPATH, "w", newline="") as file:  # milestone 1: with open(OUTPUT_CSVPATH, "w", newline="") as file:
         writer = csv.writer(file)
 
         # Section header
@@ -233,7 +242,7 @@ def joint_jsontable(model, joint_to_actuators):
     return joints
 
 def actuator_csvtable(model):
-    with open(OUTPUT_CSVPATH, "a", newline="") as file:
+    with open(OUTPUT_FIXED_SCENE_CSVPATH, "a", newline="") as file:
         writer = csv.writer(file)
 
         # Section header
@@ -388,7 +397,7 @@ def write_markdown_summary(joints, actuators, output_path):
             file.write(f"- Ctrl Range Explicitly Defined: {actuator['Ctrl Range Explicitly Defined']}\n\n")
 
 def main():
-    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    model = mujoco.MjModel.from_xml_path(FIXED_SCENE_PATH) # milestone 1: model = mujoco.MjModel.from_xml_path(MODEL_PATH)
     joint_to_actuators = build_actuator_index(model)
     
     
@@ -406,16 +415,16 @@ def main():
         "actuators": actuators
     }
 
-    with open(OUTPUT_JSONPATH, "w", encoding="utf-8") as file:
+    with open(OUTPUT_FIXED_SCENE_JSONPATH, "w", encoding="utf-8") as file: # milestone 1: with open(OUTPUT_JSONPATH, "w", encoding="utf-8") as file:
         json.dump(json_inventory, file, indent=4)
 
-    print(f"JSON inventory written to: {OUTPUT_JSONPATH}")
+    print(f"JSON inventory written to: {OUTPUT_FIXED_SCENE_JSONPATH}")
 
     """
     Task #3: Generate Markdown summary of joints and actuators
     """
-    write_markdown_summary(joints, actuators, OUTPUT_MD_SUMMARY_PATH)
-    print(f"Markdown Summary written to: {OUTPUT_MD_SUMMARY_PATH}")
+    write_markdown_summary(joints, actuators, OUTPUT_FIXED_SCENE_MD_SUMMARY_PATH) # milestone 1: write_markdown_summary(joints, actuators, OUTPUT_MD_SUMMARY_PATH)
+    print(f"Markdown Summary written to: {OUTPUT_FIXED_SCENE_MD_SUMMARY_PATH}") # milestone 1: print(f"Markdown Summary written to: {OUTPUT_MD_SUMMARY_PATH}")
 
 if __name__ == "__main__":
     main()

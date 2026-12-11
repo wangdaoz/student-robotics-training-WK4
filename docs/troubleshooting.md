@@ -167,4 +167,10 @@ Milestone 4
      python -c "import yaml; print(yaml.__version__)"
   '''
   Expected Result: the version of the module like: x.x.x (e.g. 6.0.4)
+
+2. Issue #2
+   Add a support scene file in the submodule: models/berkeley/Berkeley-Humanoid-Lite-Assets; You want to Git to ignores the changes in the submodule. In your main git repository, input the following command:
+   '''
+      git config submodule.models/berkeley/Berkeley-Humanoid-Lite-Assets.ignore all
+   '''
                 

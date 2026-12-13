@@ -26,6 +26,6 @@
   ],
   "final_position": 0.8277983099317582,
   "final_error": -0.3277983099317582,
-  "cutoff": "cutoff at t=0.148s (error 0.0499 <= margin 0.05)",
+  "cutoff": "target reached; cutoff at t=0.148s (error 0.0499 <= margin 0.05)",
   "position_at_cutoff": 0.45008453273653265
 }

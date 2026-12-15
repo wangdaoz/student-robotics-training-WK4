@@ -15,3 +15,15 @@
      Expected Results:
                       joints: 23  actuators: 22
                       joint types: [np.int32(0), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3), np.int32(3)]
+
+## Test support: fixed base (Milestone 4)
+- Why: in the free-floating scene the robot fell after ~X s (log: evidence/logs/...),
+  so arm tracking could not be judged.
+- What: scenes/bhl_fixed_base_test.xml welds <root body> to the world.
+  The official model file is unchanged.
+- Effect: base drift max = X mm; nq/nv unchanged (option A).
+- Uncommanded joints: held at their initial position with the same controller;
+  max deviation = X rad.
+- Limits: no balance, foot contact, or base reaction forces are tested.
+  These results do not show that the arm motion is safe while standing.
+- Run: python -m src.pose_control --scene fixed_base ...

@@ -407,8 +407,8 @@ def main(argv=None):
     if result_flag == "report":
         return EXIT_OK
     
-    print_summary(summary)
-    return EXIT_OK if summary["status"] == "completed" else EXIT_INTERRUPTED
+    print_summary(result)
+    return EXIT_OK if result["status"] == "completed" else EXIT_INTERRUPTED
 
 
 if __name__ == "__main__":

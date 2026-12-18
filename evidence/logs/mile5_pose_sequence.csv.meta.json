@@ -1,0 +1,130 @@
+{
+  "status": "completed",
+  "argv": [
+    "/home/kevin-lianhu/student-robotics-training-WK4/src/Mile5_Pose_Control_version1.py",
+    "--support",
+    "weld"
+  ],
+  "pose_file": "/home/kevin-lianhu/student-robotics-training-WK4/config/poses.yaml",
+  "sequence": [
+    "neutral",
+    "pose a",
+    "pose b",
+    "pose c",
+    "neutral"
+  ],
+  "move_time": 2.0,
+  "hold_time": 1.0,
+  "support_mode": "weld",
+  "scene": "/home/kevin-lianhu/student-robotics-training-WK4/models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf/bhl_fixed_base_test.xml",
+  "free_joint_removed": false,
+  "nq": 29,
+  "nv": 28,
+  "mujoco_version": "3.12.0",
+  "timestep": 0.002,
+  "steps": 7500,
+  "commanded": [
+    "arm_right_shoulder_pitch_joint",
+    "arm_right_shoulder_roll_joint",
+    "arm_right_elbow_pitch_joint"
+  ],
+  "gains": {
+    "Kp": 20.0,
+    "Kd": 1.0,
+    "control": 10.0
+  },
+  "held": [
+    "arm_left_shoulder_pitch_joint",
+    "arm_left_shoulder_roll_joint",
+    "arm_left_shoulder_yaw_joint",
+    "arm_left_elbow_pitch_joint",
+    "arm_left_elbow_roll_joint",
+    "arm_right_shoulder_yaw_joint",
+    "arm_right_elbow_roll_joint",
+    "leg_left_hip_roll_joint",
+    "leg_left_hip_yaw_joint",
+    "leg_left_hip_pitch_joint",
+    "leg_left_knee_pitch_joint",
+    "leg_left_ankle_pitch_joint",
+    "leg_left_ankle_roll_joint",
+    "leg_right_hip_roll_joint",
+    "leg_right_hip_yaw_joint",
+    "leg_right_hip_pitch_joint",
+    "leg_right_knee_pitch_joint",
+    "leg_right_ankle_pitch_joint",
+    "leg_right_ankle_roll_joint"
+  ],
+  "hold_gains": {
+    "Kp": 20.0,
+    "Kd": 1.0,
+    "control": 10.0
+  },
+  "max_abs_error": {
+    "arm_right_shoulder_pitch_joint": 0.14354368783390647,
+    "arm_right_shoulder_roll_joint": 0.039902936358909284,
+    "arm_right_elbow_pitch_joint": 0.06428702998908309
+  },
+  "saturated_fraction": {
+    "arm_right_shoulder_pitch_joint": 0.0,
+    "arm_right_shoulder_roll_joint": 0.0,
+    "arm_right_elbow_pitch_joint": 0.0
+  },
+  "hold_end_error": {
+    "1. hold:neutral": {
+      "arm_right_shoulder_pitch_joint": 0.0030179825799350546,
+      "arm_right_shoulder_roll_joint": -0.0356283584702301,
+      "arm_right_elbow_pitch_joint": -0.006049597475597662
+    },
+    "2. hold:pose a": {
+      "arm_right_shoulder_pitch_joint": 0.07425204654640477,
+      "arm_right_shoulder_roll_joint": -0.021930335709649,
+      "arm_right_elbow_pitch_joint": -0.03357072228313607
+    },
+    "3. hold:pose b": {
+      "arm_right_shoulder_pitch_joint": 0.11747226676898137,
+      "arm_right_shoulder_roll_joint": -0.009586693897927837,
+      "arm_right_elbow_pitch_joint": -0.03969236490530792
+    },
+    "4. hold:pose c": {
+      "arm_right_shoulder_pitch_joint": 0.11080532451313307,
+      "arm_right_shoulder_roll_joint": 0.0020094171087911283,
+      "arm_right_elbow_pitch_joint": -0.009514839249269436
+    },
+    "5. hold:neutral": {
+      "arm_right_shoulder_pitch_joint": 0.004763067141689142,
+      "arm_right_shoulder_roll_joint": -0.03676154137320977,
+      "arm_right_elbow_pitch_joint": -0.005195856253600334
+    }
+  },
+  "held_max_deviation": {
+    "arm_left_shoulder_pitch_joint": 0.0003942450411081935,
+    "arm_left_shoulder_roll_joint": 0.03914166254123724,
+    "arm_left_shoulder_yaw_joint": 0.0004409743304808276,
+    "arm_left_elbow_pitch_joint": 0.00017780523228861197,
+    "arm_left_elbow_roll_joint": 0.0004348865664858772,
+    "arm_right_shoulder_yaw_joint": 0.0029202005664240387,
+    "arm_right_elbow_roll_joint": 0.0006248592450042071,
+    "leg_left_hip_roll_joint": 0.008404241193655498,
+    "leg_left_hip_yaw_joint": 0.009154689142049883,
+    "leg_left_hip_pitch_joint": 0.01731315573710326,
+    "leg_left_knee_pitch_joint": 0.014168496085763696,
+    "leg_left_ankle_pitch_joint": 0.016760024903962317,
+    "leg_left_ankle_roll_joint": 8.82975853439656e-05,
+    "leg_right_hip_roll_joint": 0.008289905916862274,
+    "leg_right_hip_yaw_joint": 0.009091982136986297,
+    "leg_right_hip_pitch_joint": 0.017357126727902773,
+    "leg_right_knee_pitch_joint": 0.014141427287223517,
+    "leg_right_ankle_pitch_joint": 0.016759824785886022,
+    "leg_right_ankle_roll_joint": 0.00010641921361132504
+  },
+  "log_file": "/home/kevin-lianhu/student-robotics-training-WK4/evidence/logs/mile5_pose_sequence.csv",
+  "support": {
+    "root_body": "base",
+    "max_base_drift_mm": 0.508,
+    "max_base_tilt_deg": 0.054,
+    "floor_contact_steps": 0,
+    "steps": 7500,
+    "floor_contact_bodies": [],
+    "final_base_height_m": -0.0004
+  }
+}

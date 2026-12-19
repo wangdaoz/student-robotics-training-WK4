@@ -50,7 +50,7 @@ def parse_args(argv=None):
         help="Derivative (damping) gain, N*m per rad/s. 0 (default) = pure P control."
     )
     parser.add_argument(
-        "--max-control", type=float, default=10.0,
+        "--max_control", type=float, default=10.0,
         help="maximum torque magnitude"
              "[-max_control, +max_control] (N*m for this model's motors). "
              "Validated against ctrlrange (if limited) and forcerange via gear (if limited)."
@@ -247,6 +247,7 @@ def run(args):
     validate_duration(args.duration)
     model = load_model(args.model, args.freeze_base)
     joint_id, act_id = resolve_joint(model, args.joint)
+    u_lo, u_hi = control_bounds(model, act_id, args.max_control)
     safe_lo, safe_hi = validate_target(model, joint_id, args.joint, args.target, args.margin)
     validate_max_control(model, act_id, args.max_control)
 # ---- everything below runs only for a fully validated request ----
@@ -316,10 +317,11 @@ def run(args):
             pos = float(data.qpos[qpos_addr])
             vel = float(data.qvel[qvel_addr])
             u, u_raw, error = bounded_control(args.target, pos, vel, args.Kp, args.Kd, u_lo, u_hi)
+            saturated = u != u_raw
             data.ctrl[act_id] = u
             mujoco.mj_step(model, data)
             writer.writerow([f"{data.time:.6f}", args.joint, args.target, pos, vel,
-                             args.target - pos, raw, applied, int(saturated)])
+                             args.target - pos, u_raw, u, int(saturated)])
         else:
             step_and_log(do_step=False)  # final measured state
     

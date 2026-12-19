@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "/home/kevin-lianhu/student-robotics-training-WK4/src/Mile5_Joint_Controller_version1.py",
+    "--joint",
+    "arm_right_shoulder_pitch_joint",
+    "--target",
+    "0.25",
+    "--duration",
+    "3.0"
+  ],
+  "joint": "arm_right_shoulder_pitch_joint",
+  "target": 0.25,
+  "Kp": 5.0,
+  "max_control": 10.0,
+  "duration": 3.0,
+  "margin": 0.05,
+  "freeze_base": false,
+  "model": "/home/kevin-lianhu/student-robotics-training-WK4/models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf/bhl_scene.xml",
+  "mujoco_version": "3.12.0",
+  "timestep": 0.002,
+  "steps": 1500,
+  "joint_range": [
+    -0.7853981633975158,
+    1.570796326794829
+  ],
+  "initial_position": 0.0,
+  "final_position": -0.04536036833731309,
+  "final_error": 0.2953603683373131,
+  "saturated_steps": 0,
+  "limit_margin_warning": null,
+  "stop_reason": null,
+  "log_file": "evidence/logs/mile3_arm_right_shoulder_pitch_joint_t0.25_kp5.csv"
+}

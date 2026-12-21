@@ -4,6 +4,51 @@
 
 import src.Mile5_MuJoCo_Backend as backend
 
+class RobotInterfaceError(Exception):
+    pass
+
+
+class RobotInterface:
+    def __init__(self, backend):
+        self._backend = backend.MujocoBackend()
+        self._last_commands = {}          # anything the interface itself caches
+        self._stopped = False
+        
+    def reset(self):
+        try:
+            self._backend.reset_simulation()
+        except Exception as e:
+            raise RobotInterfaceError(f"Robot reset failed: {e}") from e
+        self._last_commands.clear()
+    
+    def stop(self):
+        """Stop all motion. Further commands are refused until reset()."""
+        try:
+            self._backend.stop_actuators()
+        except Exception as e:
+            raise RobotInterfaceError(f"Robot stop failed: {e}") from e
+        finally:
+            self._stopped = True
+            self._last_commands.clear()
+
+def get_joint_names():
+    joint_names = backend.search_joint_names()
+    return return ", ".join(f"{name}" for name in joint_names)
+
+def get_joint_state(name):
+    joint_state = backend.check_joint_state(name)
+    if joint_state:
+        str_state = f"{name} is {joint_state["Joint typr"]}. Current position: {joint_state["Position"]}, 
+                    Velocity:{joint_state["Velocity"]} driven by {joint_state["Drivers"]}"
+
+        print(str_state)
+    else:
+        raise ValueError("No such a joint!")
+
+def get_joint_limits(name):
+    joint_range_str = backend.check_joint_limits
+    print(joint_range_str)
+
 def command_joint(args):
     """Command a single joint to a target position"""
     try:
@@ -28,3 +73,6 @@ def running_pose_sequence(args, config):
 
     summary = result_msg
     return backend.EXIT_OK if summary["status"] == "completed" else backend.EXIT_INTERRUPTED, result_flag, summary
+
+def step(steps):
+    model, data = backend.step_forward(steps)

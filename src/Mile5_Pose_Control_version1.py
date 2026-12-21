@@ -1,4 +1,6 @@
 import src.Mile5_robot_interface_version1 as robot_interface
+from robot_interface import RobotInterfaceError
+
 import argparse
 import csv
 import json
@@ -24,6 +26,30 @@ SUPPORTS = {                      # name: (scene file, remove free joint?)
     "freeze": (MODEL_PATH, True),
 }
 
+class PoseController:
+    def __init__(self, robot, poses, sequence):
+        self.robot = robot            # a RobotInterface, never the backend or MuJoCo
+        self.poses = poses            # from config, e.g. {"neutral": {...}, "pose_a": {...}}
+        self.sequence = sequence      # e.g. ["neutral", "pose_a", "pose_b", "neutral"]
+        self.log = []
+
+    def reset(self):
+        """Reset the robot AND the controller's own state."""
+        self.robot.reset()            # interface -> backend.reset_simulation() -> MuJoCo
+        self.log.clear()              # controller-owned state is reset here, not in the backend
+
+    def run(self):
+        try:
+            self.reset()              # start every run from a known state
+            self.validate_targets()   # check all joints/targets before any motion
+            for pose_name in self.sequence:
+                self.move_to_pose(self.poses[pose_name])
+        except RobotInterfaceError as e:
+            print(f"Robot error: {e}")
+        except KeyboardInterrupt:
+            print("Interrupted by user")
+        finally:
+            self.robot.stop()         # clean termination either way
 # --------------------------------------------------------------------------- arguments
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,

@@ -33,11 +33,57 @@ SUPPORTS = {                      # name: (scene file, remove free joint?)
 EXIT_OK = 0
 EXIT_INVALID_REQUEST = 2
 
+# mjtJoint enum -> (readable label, #qpos slots, #qvel/dof slots)
+JOINT_TYPE_INFO = {
+    mujoco.mjtJoint.mjJNT_FREE:   ("free (floating base)", 7, 6),
+    mujoco.mjtJoint.mjJNT_BALL:   ("ball", 4, 3),
+    mujoco.mjtJoint.mjJNT_SLIDE:  ("slide", 1, 1),
+    mujoco.mjtJoint.mjJNT_HINGE:  ("hinge", 1, 1),
+}
+
 class JointCommandError(Exception):
     """An invalid request: rejected before any simulation or logging happens."""
 
 class StopRun(Exception):
     """Raised inside the loop when the user closes the viewer."""
+
+class MujocoBackend:
+    def __init__(self, xml_path, home_keyframe=None, actuator_mode="position"):
+        self.model = mujoco.MjModel.from_xml_path(xml_path)
+        self.data = mujoco.MjData(self.model)
+        self.actuator_mode = actuator_mode      # "position" or "torque", match your MJCF <actuator> type
+        self._home_key_id = None
+        if home_keyframe is not None:
+            key_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_KEY, home_keyframe)
+            if key_id < 0:
+                raise ValueError(f"Keyframe '{home_keyframe}' not found in model")
+            self._home_key_id = key_id
+
+        # ... joint-name -> qpos address / actuator ID tables ...
+
+    def reset_simulation(self):
+        """Called by RobotInterface.reset(). All MuJoCo reset work happens here."""
+        if self._home_key_id is None:
+            mujoco.mj_resetData(self.model, self.data)          # qpos=qpos0, qvel=0, ctrl=0, time=0
+        else:
+            mujoco.mj_resetDataKeyframe(self.model, self.data, self._home_key_id)
+        mujoco.mj_forward(self.model, self.data)
+
+    def stop_actuators(self):
+        """Put every actuator in a safe state. Safe to call more than once."""
+        if self.actuator_mode == "position":
+            # Hold each joint where it is now: ctrl target = current joint position
+            for act_id in range(self.model.nu):
+                joint_id = self.model.actuator_trnid[act_id, 0]
+                qpos_adr = self.model.jnt_qposadr[joint_id]
+                target = self.data.qpos[qpos_adr]
+                if self.model.actuator_ctrllimited[act_id]:
+                    low, high = self.model.actuator_ctrlrange[act_id]
+                    target = np.clip(target, low, high)
+                self.data.ctrl[act_id] = target
+        else:
+            # Torque actuators: no torque at all
+            self.data.ctrl[:] = 0.0
 
 def control_bounds(model, act_id, max_control):
     """Lowest and highest ctrl allowed: the user limit, ctrlrange and forcerange."""
@@ -643,3 +689,83 @@ def run_sequence(argvs, config, hold_others=True):
         "support": monitor.report(),
     }
     return "Summary", summary
+
+#------ return Information about the module
+
+def search_joint_names():
+    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    data = mujoco.MjData(model)
+    joint_names=[]
+    for j_id in range(model.njnt):
+        joint_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j_id)
+    
+    return joint_names
+
+def format_slice(values):
+    """Format a qpos/qvel slice: a bare number for single-slot joints,
+    a comma-separated list for multi-slot joints (e.g. free joints)."""
+    values = [float(v) for v in values]
+    if len(values) == 1:
+        return values[0]
+    return ", ".join(f"{v: .3f}" for v in values)
+
+def check_joint_state(name):
+    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    data = mujoco.MjData(model)
+    joint_to_actuators = build_actuator_index(model)
+    joint_state = {}
+
+    joint_id = mujoco.mj_name2id(model, mujoco.mjObj.mjOBJ_JOINT, name)
+    joint_type = model.jnt_type[joint_id]
+    label, n_qpos, n_dof = JOINT_TYPE_INFO.get(int(joint_type), ("unknown", 0, 0))
+    qpos_addr = model.jnt_qposadr[joint_id]
+    qdof_addr = model.jnt_dofadr[joint_id]
+
+    qpos_slice = data.qpos[qpos_addr : qpos_addr + n_qpos]
+    qvel_slice = data.qvel[qdof_addr : qdof_addr + n_dof]
+
+    current_qpos = format_slice(qpos_slice)
+    current_qvel = format_slice(qvel_slice)
+
+    drivers = ", ".join(joint_to_actuators.get(joint_id, ["None"]))
+    joint_state["Name"] = name
+    joint_state["Joint type"] = joint_type
+    joint_state["Position"] = tuple(current_qpos)
+    joint_state["Velocity"] = tuple(current_qvel)
+    joint_state["Drivers"] = drivers
+
+    return joint_state
+
+def check_joint_limits(name):
+    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    data = mujoco.MjData(model)
+    joint_id = mujoco.mj_name2id(model, mujoco.mjObj.mjOBJ_JOINT, name)
+    joint_type = model.jnt_type[joint_id]
+
+    if joint_type == mujoco.mjtJoint.mjJNT_FREE:
+        joint_range_str = "N/A (free joint)"
+    elif model.jnt_limited[joint_id]:
+        lo, hi = model.jnt_range[j_id]
+        # assert compare_two_numbers_values(lo, hi), f"Joint '{joint_name}' has invalid range: {lo} >= {hi}"
+        if lo >= hi:
+            raise ValueError(f"Warning: Joint '{joint_name}' has invalid range: {lo} >= {hi}.")
+        joint_range_str = f"{lo: .3f}, {hi: .3f}"
+        # Reject an accidental full rotation -- usually means degrees
+        # were typed where radians were expected (see compiler angle).
+        # assert (hi - lo) <= math.pi, (
+        #     f"'{joint_name}' range spans more than a full turn: "
+        #     f"{lo:.3f} to {hi:.3f} -- check units"
+        # )
+        if (hi - lo) > math.pi:
+            raise ValueError(f"Warning: '{joint_name}' range spans more than a full turn: {lo:.3f} to {hi:.3f} -- check units.")
+    else:
+        joint_range_str = "N/A (unlimited)"
+
+    return joint_range_str
+
+def step_forward(steps):
+    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+    data = mujoco.mjData(model)
+    for _ in range(steps):
+        mujoco.mj_step(model, data)
+    return model, data

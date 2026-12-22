@@ -1,5 +1,5 @@
-import src.Mile5_robot_interface_version1 as robot_interface
-from robot_interface import RobotInterfaceError
+from src.Mile5_robot_interface_version1 import RobotInterface as robot_interface
+from src.Mile5_robot_interface_version1 import RobotInterfaceError
 
 import argparse
 import csv
@@ -26,30 +26,6 @@ SUPPORTS = {                      # name: (scene file, remove free joint?)
     "freeze": (MODEL_PATH, True),
 }
 
-class PoseController:
-    def __init__(self, robot, poses, sequence):
-        self.robot = robot            # a RobotInterface, never the backend or MuJoCo
-        self.poses = poses            # from config, e.g. {"neutral": {...}, "pose_a": {...}}
-        self.sequence = sequence      # e.g. ["neutral", "pose_a", "pose_b", "neutral"]
-        self.log = []
-
-    def reset(self):
-        """Reset the robot AND the controller's own state."""
-        self.robot.reset()            # interface -> backend.reset_simulation() -> MuJoCo
-        self.log.clear()              # controller-owned state is reset here, not in the backend
-
-    def run(self):
-        try:
-            self.reset()              # start every run from a known state
-            self.validate_targets()   # check all joints/targets before any motion
-            for pose_name in self.sequence:
-                self.move_to_pose(self.poses[pose_name])
-        except RobotInterfaceError as e:
-            print(f"Robot error: {e}")
-        except KeyboardInterrupt:
-            print("Interrupted by user")
-        finally:
-            self.robot.stop()         # clean termination either way
 # --------------------------------------------------------------------------- arguments
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
@@ -104,7 +80,6 @@ def load_pose_config(path):
         raise JointCommandError(f"{path}: 'move_time' must be > 0 (a jump would be a torque spike).")
     return config
 
-
 def print_summary(summary):
     print(f"\nstatus: {summary['status']}  ({summary['steps']} steps)")
     joints = summary["commanded"]
@@ -135,18 +110,54 @@ def print_support_report(report):
         print(f"  floor contact bodies: {report['floor_contact_bodies']}")
     print(f"  final base height: {report['final_base_height_m']} m")
 
+class PoseController:
+    def __init__(self, config , robot_interface, arguements):
+        self.robot = robot_interface(arguements, None, config)           # a RobotInterface, never the backend or MuJoCo
+        self.argvs = arguements
+        self.log = []
+
+    def reset(self):
+        """Reset the robot AND the controller's own state."""
+        self.robot.reset()            # interface -> backend.reset_simulation() -> MuJoCo
+        self.log.clear()              # controller-owned state is reset here, not in the backend
+
+    def stop(self):
+        self.robot.stop()
+        
+    def run(self):
+        ExitCode, result_flag, result_msg = None, None, None
+        try:
+            self.reset()             # start every run from a known state
+            ExitCode, result_flag, result_msg = self.robot.running_pose_sequence()
+            with open(self.argvs.log_file + ".meta.json", "w") as f:
+                json.dump(result_msg, f, indent=2)
+            if result_flag == "report":
+                print_support_report(result_msg)
+            else:
+                print_summary(result_msg)
+         
+        except RobotInterfaceError as e:
+            print(f"Robot error: {e}")
+        except KeyboardInterrupt:
+            print("Interrupted by user")
+        finally:
+            self.robot.stop()         # clean termination either way
+        return ExitCode, result_flag, result_msg
+
+
 def main(argv=None):
     args = parse_args(argv)
     config = load_pose_config(args.poses)
-
-    ExitCode, result_flag, result_msg = robot_interface.running_pose_sequence(args, config)
+    pose_controller = PoseController(config, robot_interface, args)
+    ExitCode, result_flag, result_msg = pose_controller.run()
     with open(args.log_file + ".meta.json", "w") as f:
         json.dump(result_msg, f, indent=2)
     if result_flag == "report":
         print_support_report(result_msg)
     elif result_flag == "summary":
         print_summary(result_msg)
-    
+    pose_controller.stop()
+    pose_controller.reset()
     return ExitCode
 
 if __name__ == "__main__":

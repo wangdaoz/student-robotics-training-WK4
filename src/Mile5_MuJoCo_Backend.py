@@ -48,11 +48,24 @@ class StopRun(Exception):
     """Raised inside the loop when the user closes the viewer."""
 
 class MujocoBackend:
-    def __init__(self, xml_path, home_keyframe=None, actuator_mode="position"):
-        self.model = mujoco.MjModel.from_xml_path(xml_path)
-        self.data = mujoco.MjData(self.model)
-        self.actuator_mode = actuator_mode      # "position" or "torque", match your MJCF <actuator> type
+    def __init__(self, pose_argvs = None, joint_argvs = None, config = None, home_keyframe=None, actuator_mode="position"):
+        self._pose_argvs = pose_argvs
+        self._joint_argvs = joint_argvs
+        self._target_config = config
+        self._actuator_mode = actuator_mode      # "position" or "torque", match your MJCF <actuator> type
         self._home_key_id = None
+        self.model =None
+        if pose_argvs:
+            model_path = SUPPORTS[pose_argvs.support][0]
+            self.model = mujoco.MjModel.from_xml_path(model_path)
+        elif joint_argvs:
+            self.model = mujoco.MjModel.from_xml_path(joint_argvs.model)
+        else:
+            self.model = None
+            raise ValueError(f"joint arguements '{joint_argvs}' and pose arguements '{pose_argvs}' not exist!")
+        if self.model:
+            self.data = mujoco.MjData(self.model)
+        
         if home_keyframe is not None:
             key_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_KEY, home_keyframe)
             if key_id < 0:
@@ -60,7 +73,14 @@ class MujocoBackend:
             self._home_key_id = key_id
 
         # ... joint-name -> qpos address / actuator ID tables ...
-
+    def run_poses(self):
+        if self._pose_argvs != None and self._target_config != None:
+            result_flag, result_msg = run_sequence(self._pose_argvs, self._target_config, not self._pose_argvs.no_hold)
+        else:
+            result_flag, result_msg = None, None
+        
+        return result_flag, result_msg
+        
     def reset_simulation(self):
         """Called by RobotInterface.reset(). All MuJoCo reset work happens here."""
         if self._home_key_id is None:
@@ -71,7 +91,7 @@ class MujocoBackend:
 
     def stop_actuators(self):
         """Put every actuator in a safe state. Safe to call more than once."""
-        if self.actuator_mode == "position":
+        if self._actuator_mode == "position":
             # Hold each joint where it is now: ctrl target = current joint position
             for act_id in range(self.model.nu):
                 joint_id = self.model.actuator_trnid[act_id, 0]

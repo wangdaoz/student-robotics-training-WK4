@@ -3,23 +3,25 @@
 '''
 
 import src.Mile5_MuJoCo_Backend as backend
+import argparse
 
 class RobotInterfaceError(Exception):
     pass
 
 
 class RobotInterface:
-    def __init__(self, backend):
-        self._backend = backend.MujocoBackend()
-        self._last_commands = {}          # anything the interface itself caches
+    def __init__(self, pose_argvs=None, joint_argvs=None, config = None):
+        self._backend = backend.MujocoBackend(pose_argvs, joint_argvs, config, None, "position")
+        self._pose_argvs = pose_argvs
+        self._joint_argvs = joint_argvs
         self._stopped = False
+        self._target_configuration = config
         
     def reset(self):
         try:
             self._backend.reset_simulation()
         except Exception as e:
             raise RobotInterfaceError(f"Robot reset failed: {e}") from e
-        self._last_commands.clear()
     
     def stop(self):
         """Stop all motion. Further commands are refused until reset()."""
@@ -28,18 +30,37 @@ class RobotInterface:
         except Exception as e:
             raise RobotInterfaceError(f"Robot stop failed: {e}") from e
         finally:
-            self._stopped = True
-            self._last_commands.clear()
+            del self._pose_argvs
+            del self._joint_argvs
+            self._pose_argvs = None
+            self._joint_argvs = None
+
+    def running_pose_sequence(self):
+        """Run the pose control sequence."""
+        if self._pose_argvs:
+            try:
+                result_flag, result_msg = self._backend.run_poses()
+            except backend.JointCommandError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                print("No motion was started.", file=sys.stderr)
+                return backend.EXIT_INVALID_REQUEST, None, None
+            if result_flag == "report":
+                return backend.EXIT_OK, result_flag, result_msg
+
+            summary = result_msg
+            return backend.EXIT_OK if summary["status"] == "completed" else backend.EXIT_INTERRUPTED, result_flag, summary
+
+        else:
+            raise RobotInterfaceError("robot poses failed running with no arguements!")
 
 def get_joint_names():
     joint_names = backend.search_joint_names()
-    return return ", ".join(f"{name}" for name in joint_names)
+    return ", ".join(f"{name}" for name in joint_names)
 
 def get_joint_state(name):
     joint_state = backend.check_joint_state(name)
     if joint_state:
-        str_state = f"{name} is {joint_state["Joint typr"]}. Current position: {joint_state["Position"]}, 
-                    Velocity:{joint_state["Velocity"]} driven by {joint_state["Drivers"]}"
+        str_state = f"{name} is {joint_state["Joint typr"]}. Current position: {joint_state["Position"]}, Velocity:{joint_state["Velocity"]} driven by {joint_state["Drivers"]}"
 
         print(str_state)
     else:
@@ -59,20 +80,6 @@ def command_joint(args):
 
     return backend.EXIT_OK, summary
 
-
-def running_pose_sequence(args, config):
-    """Run the pose control sequence."""
-    try:
-        result_flag, result_msg = backend.run_sequence(args, config, hold_others = not args.no_hold)
-    except backend.JointCommandError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        print("No motion was started.", file=sys.stderr)
-        return backend.EXIT_INVALID_REQUEST, None, None
-    if result_flag == "report":
-        return backend.EXIT_OK, result_flag, result_msg
-
-    summary = result_msg
-    return backend.EXIT_OK if summary["status"] == "completed" else backend.EXIT_INTERRUPTED, result_flag, summary
 
 def step(steps):
     model, data = backend.step_forward(steps)

@@ -80,6 +80,13 @@ class MujocoBackend:
             result_flag, result_msg = None, None
         
         return result_flag, result_msg
+
+    def command_joint(self):
+        if self._joint_argvs:
+           summary = run_joint(self._joint_argvs)
+           return summary
+        else:
+            raise JointCommandError("the request is rejected with no relevant arguements!")
         
     def reset_simulation(self):
         """Called by RobotInterface.reset(). All MuJoCo reset work happens here."""
@@ -105,6 +112,23 @@ class MujocoBackend:
             # Torque actuators: no torque at all
             self.data.ctrl[:] = 0.0
 
+    def stop_joint(self):
+        if self._joint_argvs:
+            joint_name = self._joint_argvs.joint
+            joint_id, act_id = resolve_joint(self.model, joint_name)
+            if self._actuator_mode == "position":
+                qpos_adr = self.model.jnt_qposadr[joint_id]
+                target = self.data.qpos[qpos_adr]
+                if self.model.actuator_ctrllimited[act_id]:
+                    low, high = self.model.actuator_ctrlrange[act_id]
+                target = np.clip(target, low, high)
+                self.data.ctrl[act_id] = target
+
+            else:
+            # Torque actuators: no torque at all
+                self.data.ctrl[act_id] = 0.0
+        else:
+            raise JointCommandError("No joint arguements")
 def control_bounds(model, act_id, max_control):
     """Lowest and highest ctrl allowed: the user limit, ctrlrange and forcerange."""
     lo, hi = -max_control, max_control

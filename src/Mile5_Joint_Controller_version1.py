@@ -1,4 +1,4 @@
-import src.Mile5_robot_interface_version1 as robot_interface
+from src.Mile5_robot_interface_version1 import RobotInterface as robot_interface
 import argparse
 import csv
 import json
@@ -10,6 +10,8 @@ import sys
 MODEL_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
                             "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
                             "bhl_scene.xml"))
+class JointCommandError(Exception):
+    """An invalid request: rejected before any simulation or logging happens."""
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
@@ -64,6 +66,23 @@ def parse_args(argv=None):
 
     return parser.parse_args(argv)
 
+class JointController:
+    def __init__(self, arguements = None):
+        self.argvs = arguements
+        self.robot = robot_interface(None, arguements, None)
+
+    def command_joint(self):
+        ExitCode, summary = self.robot.command_joint()
+        if summary:
+            output_summary(summary)
+            with open(self.argvs.log_file + ".meta.json", "w") as f:
+                json.dump(summary, f, indent=2)
+
+        return ExitCode, summary
+
+    def stop_joint(self):
+        self.robot.stop_a_joint()
+
 def output_summary(summary):
     print(f"{summary['joint']}: Kp {summary['Kp']:g}, target {summary['target']:+.4f}, "
         f"final {summary['final_position']:+.4f} (error {summary['final_error']:+.4f}), "
@@ -73,12 +92,9 @@ def output_summary(summary):
 
 def main(argv=None):
     args = parse_args(argv)
-    ExitCode, summary = robot_interface.command_joint(args)
-    if summary:
-        output_summary(summary)
-        with open(args.log_file + ".meta.json", "w") as f:
-            json.dump(summary, f, indent=2)
-
+    joint_controller = JointController(args)
+    ExitCode, summary = joint_controller.command_joint()
+    joint_controller.stop_joint
     return ExitCode
 
 if __name__ == "__main__":

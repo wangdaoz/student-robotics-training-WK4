@@ -1,8 +1,9 @@
 '''
-    Robot Interface for Mile4 robot
+    Robot Interface for Mile5 robot
 '''
 
 import src.Mile5_MuJoCo_Backend as backend
+from src.Mile5_MuJoCo_Backend import EXIT_INTERRUPTED, EXIT_OK, EXIT_INVALID_REQUEST, Pose_or_JointCommandError
 import argparse
 
 class RobotInterfaceError(Exception):
@@ -59,7 +60,7 @@ class RobotInterface:
                 return backend.EXIT_OK, result_flag, result_msg
 
             summary = result_msg
-            return backend.EXIT_OK if summary["status"] == "completed" else backend.EXIT_INTERRUPTED, result_flag, summary
+            return EXIT_OK if summary["status"] == "completed" else EXIT_INTERRUPTED, result_flag, summary
 
         else:
             raise RobotInterfaceError("robot poses failed running with no pose arguements!")
@@ -69,13 +70,59 @@ class RobotInterface:
         if self._joint_argvs:
             try:
                 summary = self._backend.command_joint()
-                return backend.EXIT_OK, summary
+                return EXIT_OK, summary
             except backend.JointCommandError as exc:
                 print(f"error: {exc}", file=sys.stderr)
-                return backend.EXIT_INVALID_REQUEST, None
+                return EXIT_INVALID_REQUEST, None
 
         else:
             raise RobotInterfaceError("robot's joint failed running with no joint arguements!")
+
+    def get_joint_names(self):
+        if self._joint_argvs:
+            try:
+                joint_names = self._backend.search_joint_names()
+                if joint_names:
+                    joints_str = ", ".join(joint_name for joint_name in joint_names)
+                    print(f"joints in that model are: {joints_str}")
+                else:
+                    print("No Joints!")
+                    
+                return EXIT_OK, joint_names
+            except Pose_or_JointCommandError as exc:
+                   print(f"error: {exc}", file=sys.stderr)
+                   return EXIT_INVALID_REQUEST, None
+        else:
+            raise RobotInterfaceError("No joint arguements!")
+    
+    def get_joint_state(self):
+        joint_name = input("Please enter the joint name: ")
+        try:
+            joint_state = self._backend.get_joint_state(joint_name)
+            if joint_state:
+                str_state = (
+                    f"{joint_name} is {joint_state['Joint type']}. "
+                    f"Current position: {joint_state['Position']}, "
+                    f"Velocity: {joint_state['Velocity']} "
+                    f"driven by {joint_state['Drivers']}"
+                )
+                print(str_state)
+            return EXIT_OK, joint_state 
+        except Pose_or_JointCommandError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_INVALID_REQUEST, {}
+
+    def get_joint_limits(self):
+        joint_name = input("Please enter the joint name: ")
+        try:
+            joint_range_str = self._backend.get_joint_limits(joint_name)
+            print(joint_range_str)
+            return EXIT_OK, joint_range_str
+
+        except Pose_or_JointCommandError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_INVALID_REQUEST, None
+
 def get_joint_names():
     joint_names = backend.search_joint_names()
     return ", ".join(f"{name}" for name in joint_names)

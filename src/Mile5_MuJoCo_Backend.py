@@ -44,6 +44,9 @@ JOINT_TYPE_INFO = {
 class JointCommandError(Exception):
     """An invalid request: rejected before any simulation or logging happens."""
 
+class Pose_or_JointCommandError(Exception):
+    """An invalid request: pose command or joint command is incorrect"""
+
 class StopRun(Exception):
     """Raised inside the loop when the user closes the viewer."""
 
@@ -54,7 +57,8 @@ class MujocoBackend:
         self._target_config = config
         self._actuator_mode = actuator_mode      # "position" or "torque", match your MJCF <actuator> type
         self._home_key_id = None
-        self.model =None
+        self.model = None
+        self.data = None
         if pose_argvs:
             model_path = SUPPORTS[pose_argvs.support][0]
             self.model = mujoco.MjModel.from_xml_path(model_path)
@@ -129,6 +133,31 @@ class MujocoBackend:
                 self.data.ctrl[act_id] = 0.0
         else:
             raise JointCommandError("No joint arguements")
+    #------ return Information about the module
+    def search_joint_names(self):
+        joint_names = []
+        if self.model and self.data:
+            for j_id in range(self.model.njnt):
+                joint_name = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_JOINT, j_id)
+                joint_names.append(joint_name)
+            return joint_names
+        else:
+            raise Pose_or_JointCommandError("Model path is not accessible from command!")
+
+    def get_joint_state(self, name):
+        if self.model:
+            joint_state = check_joint_state(name, self.model, self.data)
+            return joint_state
+        else:
+            raise Pose_or_JointCommandError("Model path is not accessible from command!")
+
+    def get_joint_limits(self, name):
+        if self.model:
+            joint_range_str = check_joint_limits(name, self.model, self.data)
+            return joint_range_str
+        else:
+            raise Pose_or_JointCommandError("Model path is not accessible from command!")
+
 def control_bounds(model, act_id, max_control):
     """Lowest and highest ctrl allowed: the user limit, ctrlrange and forcerange."""
     lo, hi = -max_control, max_control
@@ -736,13 +765,12 @@ def run_sequence(argvs, config, hold_others=True):
 
 #------ return Information about the module
 
-def search_joint_names():
-    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+def search_joint_names(model):
     data = mujoco.MjData(model)
-    joint_names=[]
+    joint_names=set()
     for j_id in range(model.njnt):
         joint_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j_id)
-    
+        joint_names.add(joint_name)
     return joint_names
 
 def format_slice(values):
@@ -753,43 +781,44 @@ def format_slice(values):
         return values[0]
     return ", ".join(f"{v: .3f}" for v in values)
 
-def check_joint_state(name):
+def check_joint_state(name, model, data):
     model = mujoco.MjModel.from_xml_path(MODEL_PATH)
     data = mujoco.MjData(model)
     joint_to_actuators = build_actuator_index(model)
+    joint_names = search_joint_names(model)
     joint_state = {}
+   
+    if name in joint_names:
+        joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
+        joint_type = model.jnt_type[joint_id]
+        label, n_qpos, n_dof = JOINT_TYPE_INFO.get(int(joint_type), ("unknown", 0, 0))
+        qpos_addr = model.jnt_qposadr[joint_id]
+        qdof_addr = model.jnt_dofadr[joint_id]
 
-    joint_id = mujoco.mj_name2id(model, mujoco.mjObj.mjOBJ_JOINT, name)
-    joint_type = model.jnt_type[joint_id]
-    label, n_qpos, n_dof = JOINT_TYPE_INFO.get(int(joint_type), ("unknown", 0, 0))
-    qpos_addr = model.jnt_qposadr[joint_id]
-    qdof_addr = model.jnt_dofadr[joint_id]
+        qpos_slice = data.qpos[qpos_addr : qpos_addr + n_qpos]
+        qvel_slice = data.qvel[qdof_addr : qdof_addr + n_dof]
 
-    qpos_slice = data.qpos[qpos_addr : qpos_addr + n_qpos]
-    qvel_slice = data.qvel[qdof_addr : qdof_addr + n_dof]
+        current_qpos = format_slice(qpos_slice)
+        current_qvel = format_slice(qvel_slice)
 
-    current_qpos = format_slice(qpos_slice)
-    current_qvel = format_slice(qvel_slice)
-
-    drivers = ", ".join(joint_to_actuators.get(joint_id, ["None"]))
-    joint_state["Name"] = name
-    joint_state["Joint type"] = joint_type
-    joint_state["Position"] = tuple(current_qpos)
-    joint_state["Velocity"] = tuple(current_qvel)
-    joint_state["Drivers"] = drivers
-
+        drivers = ", ".join(joint_to_actuators.get(joint_id, ["None"]))
+        joint_state["Name"] = name
+        joint_state["Joint type"] = joint_type
+        joint_state["Position"] = current_qpos
+        joint_state["Velocity"] = current_qvel
+        joint_state["Drivers"] = drivers
+    else:
+        raise ValueError(f"no such a joint with name: {name}!")
     return joint_state
 
-def check_joint_limits(name):
-    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
-    data = mujoco.MjData(model)
-    joint_id = mujoco.mj_name2id(model, mujoco.mjObj.mjOBJ_JOINT, name)
+def check_joint_limits(name, model, data):
+    joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
     joint_type = model.jnt_type[joint_id]
 
     if joint_type == mujoco.mjtJoint.mjJNT_FREE:
         joint_range_str = "N/A (free joint)"
     elif model.jnt_limited[joint_id]:
-        lo, hi = model.jnt_range[j_id]
+        lo, hi = model.jnt_range[joint_id]
         # assert compare_two_numbers_values(lo, hi), f"Joint '{joint_name}' has invalid range: {lo} >= {hi}"
         if lo >= hi:
             raise ValueError(f"Warning: Joint '{joint_name}' has invalid range: {lo} >= {hi}.")
@@ -806,10 +835,3 @@ def check_joint_limits(name):
         joint_range_str = "N/A (unlimited)"
 
     return joint_range_str
-
-def step_forward(steps):
-    model = mujoco.MjModel.from_xml_path(MODEL_PATH)
-    data = mujoco.mjData(model)
-    for _ in range(steps):
-        mujoco.mj_step(model, data)
-    return model, data

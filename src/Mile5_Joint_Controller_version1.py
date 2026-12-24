@@ -1,4 +1,5 @@
 from src.Mile5_robot_interface_version1 import RobotInterface as robot_interface
+from src.Mile5_robot_interface_version1 import RobotInterfaceError
 import argparse
 import csv
 import json
@@ -10,6 +11,9 @@ import sys
 MODEL_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
                             "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
                             "bhl_scene.xml"))
+EXIT_OK = 0
+EXIT_INVALID_REQUEST = 2
+
 class JointCommandError(Exception):
     """An invalid request: rejected before any simulation or logging happens."""
 
@@ -83,6 +87,22 @@ class JointController:
     def stop_joint(self):
         self.robot.stop_a_joint()
 
+    def get_joint_names(self):
+        try:
+            ExitCode, joint_names = self.robot.get_joint_names()
+            return ExitCode, joint_names
+
+        except RobotInterfaceError as exc:
+            return EXIT_INVALID_REQUEST, None
+
+    def get_joint_state(self):
+            ExitCode, joint_state = self.robot.get_joint_state()
+            return ExitCode, joint_state
+
+    def get_joint_limits(self):
+            ExitCode, joint_range_str = self.robot.get_joint_limits()
+            return ExitCode, joint_range_str
+
 def output_summary(summary):
     print(f"{summary['joint']}: Kp {summary['Kp']:g}, target {summary['target']:+.4f}, "
         f"final {summary['final_position']:+.4f} (error {summary['final_error']:+.4f}), "
@@ -93,8 +113,11 @@ def output_summary(summary):
 def main(argv=None):
     args = parse_args(argv)
     joint_controller = JointController(args)
-    ExitCode, summary = joint_controller.command_joint()
-    joint_controller.stop_joint
+    # ExitCode, summary = joint_controller.command_joint()
+    #joint_controller.stop_joint
+    #ExitCode, joint_names = joint_controller.get_joint_names()
+    # ExitCode, joint_state = joint_controller.get_joint_state()
+    ExitCode, joint_range_str = joint_controller.get_joint_limits()
     return ExitCode
 
 if __name__ == "__main__":

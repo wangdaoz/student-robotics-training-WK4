@@ -18,7 +18,8 @@ MODEL_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..",
 FIXED_SCENE_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", 
                             "models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf", 
                             "bhl_fixed_base_test.xml"))
-EXIT_INTERRUPTED = 130  # EXIT_OK and EXIT_INVALID_REQUEST come from position_P_controller
+EXIT_INTERRUPTED = 130
+EXIT_INVALID_REQUEST = 2  
 
 SUPPORTS = {                      # name: (scene file, remove free joint?)
     "none":   (MODEL_PATH, False),
@@ -144,11 +145,27 @@ class PoseController:
             self.robot.stop()         # clean termination either way
         return ExitCode, result_flag, result_msg
 
+    def get_joint_names(self):
+        try:
+            ExitCode, joint_names = self.robot.get_joint_names()
+            return ExitCode, joint_names
+
+        except RobotInterfaceError as exc:
+            return EXIT_INVALID_REQUEST, None
+
+    def get_joint_state(self):
+            ExitCode, joint_state = self.robot.get_joint_state()
+            return ExitCode, joint_state
+    
+    def get_joint_limits(self):
+            ExitCode, joint_range_str = self.robot.get_joint_limits()
+            return ExitCode, joint_range_str
 
 def main(argv=None):
     args = parse_args(argv)
     config = load_pose_config(args.poses)
     pose_controller = PoseController(config, robot_interface, args)
+    """
     ExitCode, result_flag, result_msg = pose_controller.run()
     with open(args.log_file + ".meta.json", "w") as f:
         json.dump(result_msg, f, indent=2)
@@ -158,6 +175,10 @@ def main(argv=None):
         print_summary(result_msg)
     pose_controller.stop()
     pose_controller.reset()
+    """
+    # ExitCode, joint_names = pose_controller.get_joint_names()
+    # ExitCode, joint_state = pose_controller.get_joint_state()
+    ExitCode, joint_state = pose_controller.get_joint_limits()
     return ExitCode
 
 if __name__ == "__main__":

@@ -60,10 +60,17 @@ class MujocoBackend:
         self.model = None
         self.data = None
         if pose_argvs:
-            model_path = SUPPORTS[pose_argvs.support][0]
-            self.model = mujoco.MjModel.from_xml_path(model_path)
+            try:
+                model_path = SUPPORTS[pose_argvs.support][0]
+                self.model = mujoco.MjModel.from_xml_path(model_path)
+            except Exception as e:
+                raise Pose_or_JointCommandError(e)
+
         elif joint_argvs:
-            self.model = mujoco.MjModel.from_xml_path(joint_argvs.model)
+            try:
+                self.model = mujoco.MjModel.from_xml_path(joint_argvs.model)
+            except Exception as e:
+                JointCommandError(e)
         else:
             self.model = None
             raise ValueError(f"joint arguements '{joint_argvs}' and pose arguements '{pose_argvs}' not exist!")
@@ -790,7 +797,7 @@ def check_joint_state(name, model, data):
    
     if name in joint_names:
         joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
-        joint_type = model.jnt_type[joint_id]
+        joint_type = int(model.jnt_type[joint_id])
         label, n_qpos, n_dof = JOINT_TYPE_INFO.get(int(joint_type), ("unknown", 0, 0))
         qpos_addr = model.jnt_qposadr[joint_id]
         qdof_addr = model.jnt_dofadr[joint_id]
@@ -803,7 +810,7 @@ def check_joint_state(name, model, data):
 
         drivers = ", ".join(joint_to_actuators.get(joint_id, ["None"]))
         joint_state["Name"] = name
-        joint_state["Joint type"] = joint_type
+        joint_state["Joint type"] = JOINT_TYPE_INFO[joint_type]
         joint_state["Position"] = current_qpos
         joint_state["Velocity"] = current_qvel
         joint_state["Drivers"] = drivers

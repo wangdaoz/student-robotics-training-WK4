@@ -79,7 +79,7 @@ class RobotInterface:
             raise RobotInterfaceError("robot's joint failed running with no joint arguements!")
 
     def get_joint_names(self):
-        if self._joint_argvs:
+        if self._joint_argvs or self._pose_argvs:
             try:
                 joint_names = self._backend.search_joint_names()
                 if joint_names:

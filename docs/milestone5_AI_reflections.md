@@ -146,3 +146,26 @@ Bugs that crash or misbehave:
     6. The module-level functions at the bottom of the file call things that don't exist (backend.step_forward, search_joint_names() with no model). The nested-quote f-string is a SyntaxError on Python 3.11 and older.
        I reviewed my robot interface and located at relevant segments of codes. In line 127: <joint_names = backend.search_joint_names()>, I forgot to remove this function after I define a same method for the 'class' RobotInterface.
        In line 144: <model, data = backend.step_forward(steps)> for function: step(steps), while I was writing codes, I thought in backend, there are already segments of codes that have the same function as "step_forward(steps)" so I thought it was not necessary to write such as method for MujocoBackend class but I forgot to remove this function in robot interface file.
+
+● Controllers
+
+   ## 1st versions
+      
+      1. load_pose_config raises JointCommandError, which isn't defined in that file.
+
+         I reviewed my pose controller file and discovered that I indeed forgot to define the class 'JointCommandError', which will cause a error report when the program runs into relevant segments of codes. In pose controller I should have defined the 'class': JointCommandError
+
+      2. If the backend fails, run() calls print_summary(None), which raises a TypeError.
+         I reviewed the segment of codes and recalled while I was writing codes, based on my logic of the architecture, I think once the summary is returned from the backend through robot interface, it indicates that the backend succeeds; The backend is impossible to fail. Then I asked Claude Code to explain this issue furthermore. With the explainaton, I figured it out that within the 1st version robot interface, the following segment of codes:
+         """
+            try:
+                result_flag, result_msg = self._backend.run_poses()
+            except Exception as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                print("No motion was started.", file=sys.stderr)
+                return backend.EXIT_INVALID_REQUEST, None, None
+         """
+         The exception stops here. From the controller's point of view, running_pose_sequence() returned normally.
+
+      3. Both main() functions run 'get_joint_limits' instead of the demos
+         After I finished my 1st version of source files, I ran each function/operation via robot interface separately not together. the 'get_joint_limits' was the last function I ran. However, I didn't run demos; I didn't run all relevant functions among a reasonable sequence, which is a problem in the testing of the source files.

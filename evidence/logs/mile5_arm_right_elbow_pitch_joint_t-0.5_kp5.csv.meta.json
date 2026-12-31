@@ -1,0 +1,39 @@
+{
+  "argv": [
+    "/home/kevin-lianhu/student-robotics-training-WK4/src/Mile5_run_joint_demo.py",
+    "--joint",
+    "arm_right_elbow_pitch_joint",
+    "--target",
+    "-0.5",
+    "--freeze-base"
+  ],
+  "joint": "arm_right_elbow_pitch_joint",
+  "target": -0.5,
+  "Kp": 5.0,
+  "Kd": 0.0,
+  "max_control": 10.0,
+  "duration": 2.0,
+  "margin": 0.05,
+  "freeze_base": true,
+  "steps": 1000,
+  "joint_range": [
+    -1.5707963267948966,
+    -0.0
+  ],
+  "initial_position": 0.0,
+  "final_position": -0.4495228889774273,
+  "final_error": -0.050477111022572685,
+  "saturated_steps": 0,
+  "limit_margin_warning": "joint started inside the limit margin (position 0.0000)",
+  "stop_reason": null,
+  "log_file": "/home/kevin-lianhu/student-robotics-training-WK4/evidence/logs/mile5_arm_right_elbow_pitch_joint_t-0.5_kp5.csv",
+  "robot": {
+    "backend": "mujoco",
+    "mujoco_version": "3.12.0",
+    "model": "/home/kevin-lianhu/student-robotics-training-WK4/models/berkeley/Berkeley-Humanoid-Lite-Assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/mjcf/bhl_scene.xml",
+    "free_joint_removed": true,
+    "nq": 22,
+    "nv": 22,
+    "timestep": 0.002
+  }
+}

@@ -16,7 +16,7 @@ import time
 import mujoco
 import numpy as np
 
-from src.Mile5_robot_interface_version2 import RobotStopRequested
+from src.Mile5_robot_interface import RobotStopRequested
 
 ROOT_BODY = "base"   # floating-base body of the Berkeley model
 WORLD_BODY_ID = 0    # the floor belongs to the world body
@@ -56,8 +56,8 @@ def _load_model(model_path, freeze_base):
 
 def _is_plain_motor(model, act_id):
     """ True if ctrl is a torque command (gain FIXED, no bias)"""
-    return (int(model.actuator_gaintype[act_id] == 
-            int(mujoco.mjtGain.mjGAIN_FIXED))
+    return (int(model.actuator_gaintype[act_id]) == 
+            int(mujoco.mjtGain.mjGAIN_FIXED)
             and int(model.actuator_biastype[act_id]) ==
             int(mujoco.mjtBias.mjBIAS_NONE))
 
@@ -107,14 +107,14 @@ class MujocoBackend:
             name = m.joint(j).name
             if not name or int(m.jnt_type[j]) not in _SINGLE_DOF:
                 continue
-        acts = drivers.get(j, [])
-        table[name] = {
-            "id": j
-            "qpos": int(m.jnt_qposadr[j]),
-            "dof": int(m.jnt_dofadr[j]),
-            "actuators": acts,
-            "act": acts[0] if len(acts) == 1 and _is_plain_motor(m, acts[0]) else None.
-        }
+            acts = drivers.get(j, [])
+            table[name] = {
+                "id": j,
+                "qpos": int(m.jnt_qposadr[j]),
+                "dof": int(m.jnt_dofadr[j]),
+                "actuators": acts,
+                "act": acts[0] if len(acts) == 1 and _is_plain_motor(m, acts[0]) else None,
+            }
 
         return table
 
@@ -144,7 +144,7 @@ class MujocoBackend:
 
     def joint_state(self, name):
         entry = self._joint(name)
-        return float(self.data.qpos[entry["qpos"]]), float(self.data.qvel[entry["qve;"]])
+        return float(self.data.qpos[entry["qpos"]]), float(self.data.qvel[entry["dof"]])
 
     def joint_limits(self, name):
         """(lower, upper) position limits, or None if the joint is unlimited."""
@@ -179,8 +179,9 @@ class MujocoBackend:
 
         return lo, hi
 
-    def has_free_joint(self):
-        return any(self.model.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE for j in range(self.model.njnt))
+    def has_floating_base(self):
+        return any(int(self.model.jnt_type[j]) == int(mujoco.mjtJoint.mjJNT_FREE)
+                   for j in range(self.model.njnt))
 
     def time(self):
         return float(self.data.time)
